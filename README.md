@@ -12,6 +12,18 @@ EF Core, T-SQL and the SQL Server BI tools, with an Angular front end.
 
 > **Status:** version 1 is complete. See the [roadmap](#roadmap) for what I would add next.
 
+**Demo video:** https://www.youtube.com/watch?v=0LLf4v-tGGw
+
+### Demo
+
+**[Watch the 5-minute demo with voice-over on YouTube](https://www.youtube.com/watch?v=0LLf4v-tGGw)**. It covers what the app does,
+the tech stack and the architecture, then a run through the dashboard, a quote and a new policy, the claims workflow
+(including a concurrency conflict), support tickets, and the SQL Server reporting and SSIS import.
+
+[![SNMClaimTrack demo video](docs/screenshots/demo-thumbnail.jpg)](https://www.youtube.com/watch?v=0LLf4v-tGGw)
+
+The video file is also in the repo: [docs/demo/SNMClaimTrack-demo.mp4](docs/demo/SNMClaimTrack-demo.mp4).
+
 ![Dashboard](docs/screenshots/dashboard.png)
 
 ---
