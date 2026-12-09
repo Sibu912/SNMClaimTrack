@@ -1,0 +1,93 @@
+@if (detail(); as d) {
+  <div class="page-head">
+    <div>
+      <a routerLink="/claims" class="back">← Claims</a>
+      <span class="sys">// SYS.CLAIM</span>
+      <h1><span style="font-size: .72em">{{ d.claim.claimNumber }}</span> <app-badge [value]="d.claim.status" /></h1>
+      <p>{{ d.claim.clientName }} · {{ d.claim.product }} ·
+        <a [routerLink]="['/policies', d.claim.policyId]" class="mono">{{ d.claim.policyNumber }}</a></p>
+    </div>
+  </div>
+
+  @if (success(); as message) { <div class="alert-box success">{{ message }}</div> }
+  @if (error(); as message) {
+    <div class="alert-box error">
+      {{ message }}
+      @if (conflict()) {
+        <button class="btn small secondary" type="button" style="margin-left:8px" (click)="reload()">Reload claim</button>
+      }
+    </div>
+  }
+
+  <div class="grid-3-1">
+    <div class="stack">
+      <section class="card">
+        <dl class="facts">
+          <div><dt>Incident date</dt><dd>{{ d.claim.incidentDate | date: 'd MMM y' }}</dd></div>
+          <div><dt>Amount claimed</dt><dd>{{ d.claim.amountClaimed | rand }}</dd></div>
+          <div><dt>Amount approved</dt><dd>{{ d.claim.amountApproved | rand }}</dd></div>
+          <div><dt>Sum insured</dt><dd>{{ d.sumInsured | rand }}</dd></div>
+          <div><dt>Submitted</dt><dd>{{ d.claim.submittedAtUtc | date: 'd MMM y, HH:mm' }}</dd></div>
+          <div><dt>Last update</dt><dd>{{ d.claim.lastUpdatedAtUtc | date: 'd MMM y, HH:mm' }}</dd></div>
+          @if (d.paidAtUtc) {
+            <div><dt>Paid</dt><dd>{{ d.paidAtUtc | date: 'd MMM y, HH:mm' }}</dd></div>
+          }
+        </dl>
+        <h2 style="margin-top:18px">Description</h2>
+        <p style="margin:0">{{ d.description }}</p>
+      </section>
+
+      <section class="card">
+        <h2>Next step</h2>
+        @if (d.allowedNextStatuses.length === 0) {
+          <p class="muted" style="margin:0">This claim is {{ d.claim.status | label | lowercase }}. No further steps.</p>
+        } @else {
+          <div class="actions">
+            @for (s of d.allowedNextStatuses; track s) {
+              <button type="button" class="btn" [class.secondary]="selected() !== s" [class.danger]="s === 'Rejected' && selected() === s"
+                      (click)="choose(s)">{{ actionLabel(s) }}</button>
+            }
+          </div>
+
+          @if (selected(); as target) {
+            <form [formGroup]="actionForm" (ngSubmit)="apply()" class="form-grid" style="margin-top:16px">
+              @if (target === 'Approved') {
+                <label class="field"><span>Approved amount (R)</span>
+                  <input type="number" formControlName="approvedAmount" min="0.01" [max]="d.claim.amountClaimed" step="0.01" />
+                </label>
+              }
+              <label class="field full"><span>{{ target === 'Rejected' ? 'Reason for rejection (required)' : 'Note (optional)' }}</span>
+                <textarea formControlName="note" maxlength="500"></textarea>
+              </label>
+              <div class="full actions">
+                <button class="btn" [class.danger]="target === 'Rejected'" type="submit" [disabled]="busy()">Confirm: {{ actionLabel(target) }}</button>
+                <button class="btn secondary" type="button" (click)="selected.set(null)">Cancel</button>
+                <span class="small muted">Recorded as {{ user.name() }}</span>
+              </div>
+            </form>
+          }
+        }
+      </section>
+    </div>
+
+    <section class="card">
+      <h2>Audit trail</h2>
+      <ol class="timeline">
+        @for (h of d.history; track $index) {
+          <li>
+            <div>
+              @if (h.fromStatus) { {{ h.fromStatus | label }} → }
+              <strong>{{ h.toStatus | label }}</strong>
+            </div>
+            <div class="who">{{ h.changedBy }} · {{ h.changedAtUtc | date: 'd MMM y, HH:mm' }}</div>
+            @if (h.note) { <div class="small">“{{ h.note }}”</div> }
+          </li>
+        }
+      </ol>
+    </section>
+  </div>
+} @else if (error(); as message) {
+  <div class="alert-box error">{{ message }}</div>
+} @else {
+  <div class="empty">Loading…</div>
+}

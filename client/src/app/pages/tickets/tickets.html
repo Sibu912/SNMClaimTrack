@@ -1,0 +1,89 @@
+<div class="page-head">
+  <div>
+    <span class="sys">// SYS.SUPPORT-06</span>
+    <h1>Support tickets</h1>
+    <p>Client requests tracked against SLA targets: Critical 4h · High 8h · Medium 24h · Low 72h.</p>
+  </div>
+  <button class="btn" type="button" (click)="showForm.set(!showForm())">{{ showForm() ? 'Close' : 'New ticket' }}</button>
+</div>
+
+@if (showForm()) {
+  <section class="card" style="margin-bottom:16px">
+    <h2>New ticket</h2>
+    @if (formError(); as message) { <div class="alert-box error">{{ message }}</div> }
+    <form [formGroup]="form" (ngSubmit)="create()" class="form-grid">
+      <label class="field full"><span>Subject</span><input formControlName="subject" maxlength="150" /></label>
+      <label class="field"><span>Priority</span>
+        <select formControlName="priority">
+          @for (p of priorities; track p) { <option [value]="p">{{ p }}</option> }
+        </select>
+      </label>
+      <label class="field"><span>Client (optional)</span>
+        <select formControlName="clientId">
+          <option [ngValue]="null">No client</option>
+          @for (c of clients(); track c.id) { <option [ngValue]="c.id">{{ c.fullName }}</option> }
+        </select>
+      </label>
+      <label class="field full"><span>Description</span><textarea formControlName="description" maxlength="2000"></textarea></label>
+      <div class="full actions"><button class="btn" type="submit" [disabled]="busy()">Open ticket</button></div>
+    </form>
+  </section>
+}
+
+<section class="card">
+  <div class="filters">
+    <div class="tabs">
+      <button type="button" [class.on]="view() === 'active'" (click)="view.set('active')">Active ({{ counts().active }})</button>
+      <button type="button" [class.on]="view() === 'breached'" (click)="view.set('breached')">Breached ({{ counts().breached }})</button>
+      <button type="button" [class.on]="view() === 'resolved'" (click)="view.set('resolved')">Resolved ({{ counts().resolved }})</button>
+      <button type="button" [class.on]="view() === 'all'" (click)="view.set('all')">All ({{ counts().all }})</button>
+    </div>
+  </div>
+  @if (error(); as message) { <div class="alert-box error">{{ message }}</div> }
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Ticket</th><th>Client</th><th>Priority</th><th>Status</th><th>Opened</th><th>Due</th><th>SLA</th><th></th></tr>
+      </thead>
+      <tbody>
+        @for (t of visible(); track t.id) {
+          @let s = sla(t, now());
+          <tr>
+            <td>
+              <span class="mono">{{ t.ticketNumber }}</span>
+              <div><strong>{{ t.subject }}</strong></div>
+              <div class="small muted">{{ t.description }}</div>
+              @if (t.resolutionNotes) { <div class="small" style="margin-top:4px">✔ {{ t.resolutionNotes }}</div> }
+            </td>
+            <td>{{ t.clientName ?? '—' }}</td>
+            <td><app-badge [value]="t.priority" /></td>
+            <td><app-badge [value]="t.status" /></td>
+            <td class="small nowrap">{{ t.createdAtUtc | date: 'd MMM, HH:mm' }}</td>
+            <td class="small nowrap">{{ t.dueAtUtc | date: 'd MMM, HH:mm' }}</td>
+            <td><span class="sla" [class]="s.tone">{{ s.text }}</span></td>
+            <td><div class="actions" style="flex-wrap:nowrap">
+              @if (t.status === 'Open') {
+                <button class="btn small secondary" type="button" (click)="start(t)" [disabled]="busy()">Start</button>
+              }
+              @if (t.status !== 'Resolved') {
+                @if (resolvingId() === t.id) {
+                  <div class="stack" style="min-width:220px">
+                    <textarea [formControl]="resolveNotes" placeholder="How was it resolved?"></textarea>
+                    <div class="actions">
+                      <button class="btn small" type="button" (click)="resolve(t)" [disabled]="busy()">Resolve</button>
+                      <button class="btn small secondary" type="button" (click)="resolvingId.set(null)">Cancel</button>
+                    </div>
+                  </div>
+                } @else {
+                  <button class="btn small" type="button" (click)="openResolve(t)">Resolve…</button>
+                }
+              }
+            </div></td>
+          </tr>
+        } @empty {
+          <tr><td colspan="8" class="empty">Nothing here.</td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</section>

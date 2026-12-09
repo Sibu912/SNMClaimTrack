@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Use cases, DTOs and repository interfaces. Depends only on the domain
+       (plus the shared ASP.NET Core framework for ILogger and dependency injection). -->
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\SNMClaimTrack.Domain\SNMClaimTrack.Domain.csproj" />
+  </ItemGroup>
+</Project>

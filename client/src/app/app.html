@@ -1,0 +1,49 @@
+<div class="shell">
+  <aside class="sidebar">
+    <a routerLink="/dashboard" class="brand">
+      <span class="brand-mark">SNM</span>
+      <span><span class="brand-name">ClaimTrack</span><span class="brand-sub">Policy &amp; claims admin</span></span>
+    </a>
+    <nav aria-label="Main">
+      <span class="mono-label">// Navigation</span>
+      @for (item of nav; track item.path) {
+        <a [routerLink]="item.path" routerLinkActive="active" ariaCurrentWhenActive="page">
+          <span class="nav-code">{{ item.code }}</span>{{ item.label }}
+        </a>
+      }
+    </nav>
+    <div class="sidebar-foot">
+      <span class="barcode" aria-hidden="true"></span>
+      <span class="mono-label">ASP.NET Core · Angular<br />SQL Server · v1.0</span>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <span class="crumbs">SNM / ClaimTrack @if (section()) { › <b>{{ section() }}</b> }</span>
+      <div class="topbar-right">
+        <div class="view-switch" role="group" aria-label="View">
+          <span class="mono-label">View</span>
+          <div class="options">
+            @for (t of themes; track t.id) {
+              <button type="button" [attr.aria-pressed]="theme.theme() === t.id" [title]="t.hint" (click)="theme.set(t.id)">
+                <span class="swatch" aria-hidden="true" [attr.data-swatch]="t.id"></span>{{ t.label }}
+              </button>
+            }
+          </div>
+        </div>
+        <label class="acting-as">
+          <span class="mono-label">Acting as</span>
+          <select (change)="onUserChange($event)">
+            @for (u of users; track u) {
+              <option [value]="u" [selected]="u === user.name()">{{ u }}</option>
+            }
+          </select>
+        </label>
+      </div>
+    </header>
+    <main class="content">
+      <router-outlet />
+    </main>
+  </div>
+</div>

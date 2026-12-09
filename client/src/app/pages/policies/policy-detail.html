@@ -1,0 +1,100 @@
+@if (detail(); as d) {
+  <div class="page-head">
+    <div>
+      <a routerLink="/policies" class="back">← Policies</a>
+      <span class="sys">// SYS.POLICY</span>
+      <h1><span style="font-size: .72em">{{ d.policy.policyNumber }}</span> <app-badge [value]="d.policy.status" /></h1>
+      <p>{{ d.policy.product }} policy for {{ d.policy.clientName }}</p>
+    </div>
+    @if (d.policy.status === 'Active') {
+      <div class="actions">
+        @if (confirmCancel()) {
+          <span class="small muted">Cancel this policy? This cannot be undone.</span>
+          <button class="btn danger" type="button" (click)="cancelPolicy()" [disabled]="busy()">Yes, cancel it</button>
+          <button class="btn secondary" type="button" (click)="confirmCancel.set(false)">Keep it</button>
+        } @else {
+          <button class="btn secondary" type="button" (click)="confirmCancel.set(true)">Cancel policy</button>
+        }
+      </div>
+    }
+  </div>
+
+  @if (error(); as message) { <div class="alert-box error">{{ message }}</div> }
+
+  <section class="card">
+    <dl class="facts">
+      <div><dt>Client</dt><dd>{{ d.policy.clientName }}</dd></div>
+      <div><dt>Product / area</dt><dd>{{ d.policy.product }} · {{ d.policy.area }} risk</dd></div>
+      <div><dt>Sum insured</dt><dd>{{ d.policy.sumInsured | rand }}</dd></div>
+      <div><dt>Monthly premium</dt><dd>{{ d.policy.monthlyPremium | rand }}</dd></div>
+      <div><dt>Cover period</dt><dd>{{ d.policy.startDate | date: 'd MMM y' }} – {{ d.policy.endDate | date: 'd MMM y' }}</dd></div>
+      <div><dt>Premiums paid</dt><dd>{{ d.totalPremiumsPaid | rand }} ({{ d.payments.length }} months)</dd></div>
+      <div><dt>Issued</dt><dd>{{ d.createdAtUtc | date: 'd MMM y, HH:mm' }}</dd></div>
+      @if (d.cancelledAtUtc) {
+        <div><dt>Cancelled</dt><dd>{{ d.cancelledAtUtc | date: 'd MMM y, HH:mm' }}</dd></div>
+      }
+    </dl>
+  </section>
+
+  <div class="grid-2" style="margin-top:16px">
+    <section class="card">
+      <h2>Claims on this policy</h2>
+      <table>
+        <thead><tr><th>Claim</th><th>Incident</th><th class="num">Claimed</th><th>Status</th></tr></thead>
+        <tbody>
+          @for (c of d.claims; track c.id) {
+            <tr>
+              <td><a [routerLink]="['/claims', c.id]" class="mono">{{ c.claimNumber }}</a></td>
+              <td>{{ c.incidentDate | date: 'd MMM y' }}</td>
+              <td class="num">{{ c.amountClaimed | rand }}</td>
+              <td><app-badge [value]="c.status" /></td>
+            </tr>
+          } @empty {
+            <tr><td colspan="4" class="empty">No claims yet.</td></tr>
+          }
+        </tbody>
+      </table>
+
+      @if (d.policy.status === 'Active') {
+        <h2 style="margin-top:20px">Submit a claim</h2>
+        @if (claimError(); as message) { <div class="alert-box error">{{ message }}</div> }
+        <form [formGroup]="claimForm" (ngSubmit)="submitClaim()" class="form-grid">
+          <label class="field"><span>Incident date</span><input type="date" formControlName="incidentDate" [max]="today" /></label>
+          <label class="field"><span>Amount claimed (R)</span><input type="number" formControlName="amountClaimed" min="0.01" step="0.01" /></label>
+          <label class="field full"><span>What happened?</span><textarea formControlName="description" maxlength="1000"></textarea></label>
+          <div class="full actions"><button class="btn" type="submit" [disabled]="busy()">Submit claim</button></div>
+        </form>
+      }
+    </section>
+
+    <section class="card">
+      <h2>Premium payments</h2>
+      @if (d.policy.status !== 'Cancelled') {
+        @if (paymentError(); as message) { <div class="alert-box error">{{ message }}</div> }
+        <form [formGroup]="paymentForm" (ngSubmit)="recordPayment()" class="form-grid" style="margin-bottom:14px">
+          <label class="field"><span>Month</span><input type="month" formControlName="periodMonth" /></label>
+          <label class="field"><span>Amount (R)</span><input type="number" formControlName="amount" min="0.01" step="0.01" /></label>
+          <div class="full actions"><button class="btn secondary" type="submit" [disabled]="busy()">Record payment</button></div>
+        </form>
+      }
+      <table>
+        <thead><tr><th>Month</th><th class="num">Amount</th><th>Received</th></tr></thead>
+        <tbody>
+          @for (p of d.payments; track p.id) {
+            <tr>
+              <td>{{ p.periodMonth | date: 'MMMM y' }}</td>
+              <td class="num">{{ p.amount | rand }}</td>
+              <td class="small muted">{{ p.paidAtUtc | date: 'd MMM y, HH:mm' }}</td>
+            </tr>
+          } @empty {
+            <tr><td colspan="3" class="empty">No payments yet.</td></tr>
+          }
+        </tbody>
+      </table>
+    </section>
+  </div>
+} @else if (error(); as message) {
+  <div class="alert-box error">{{ message }}</div>
+} @else {
+  <div class="empty">Loading…</div>
+}

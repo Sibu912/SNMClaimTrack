@@ -1,0 +1,97 @@
+<div class="page-head">
+  <div>
+    <span class="sys">// SYS.QUOTE-02</span>
+    <h1>New quote</h1>
+    <p>Price a Motor or Home policy, see how the premium is built up, then issue it to a client.</p>
+  </div>
+</div>
+
+<div class="grid-3-1">
+  <section class="card">
+    <h2>Risk details</h2>
+    <form [formGroup]="form" (ngSubmit)="calculate()" class="form-grid">
+      <label class="field"><span>Product</span>
+        <select formControlName="product">
+          @for (p of products; track p) { <option [value]="p">{{ p }}</option> }
+        </select>
+      </label>
+      <label class="field"><span>Sum insured (R)</span>
+        <input type="number" formControlName="sumInsured" min="1" step="1000" />
+      </label>
+      <label class="field"><span>Client age</span>
+        <input type="number" formControlName="clientAge" min="18" max="85" />
+      </label>
+      <label class="field"><span>Area risk</span>
+        <select formControlName="area">
+          @for (a of areas; track a) { <option [value]="a">{{ a }}</option> }
+        </select>
+      </label>
+      <label class="field"><span>Settled claims in the last 3 years</span>
+        <input type="number" formControlName="priorClaimsLast3Years" min="0" max="20" />
+      </label>
+      <div class="field" style="justify-content:flex-end">
+        <button class="btn" type="submit" [disabled]="busy()">Calculate premium</button>
+      </div>
+    </form>
+    <p class="small muted" style="margin:14px 0 0">
+      Motor: R20,000 to R2,000,000. Home: R100,000 to R10,000,000. More than 3 recent claims is declined.
+    </p>
+  </section>
+
+  <section class="card">
+    <h2>Premium</h2>
+    @if (error(); as message) {
+      <div class="alert-box error">{{ message }}</div>
+    }
+    @if (quote(); as q) {
+      @if (q.isDeclined) {
+        <div class="alert-box error">{{ q.declineReason }}</div>
+      } @else {
+        <div class="premium-big">{{ q.monthlyPremium | rand }}<span class="muted small"> / month</span></div>
+        <div class="muted" style="margin-bottom:12px">{{ q.annualPremium | rand }} per year</div>
+        <table class="breakdown">
+          <tbody>
+            <tr><td>Base premium</td><td class="num">{{ q.baseMonthlyPremium | rand }}</td></tr>
+            @for (f of q.factors; track f.name) {
+              <tr><td>{{ f.name }}</td><td class="num">× {{ f.multiplier.toFixed(2) }}</td></tr>
+            }
+            <tr class="total"><td>Monthly premium</td><td class="num">{{ q.monthlyPremium | rand }}</td></tr>
+          </tbody>
+        </table>
+      }
+    } @else if (!error()) {
+      <div class="empty">Fill in the risk details and calculate.</div>
+    }
+  </section>
+</div>
+
+@if (quote(); as q) {
+  @if (!q.isDeclined) {
+    <section class="card" style="margin-top:16px">
+      <h2>Issue this policy</h2>
+      <div class="alert-box note">
+        The final premium is recalculated from the client's actual age and claims history on record.
+      </div>
+      @if (issueError(); as message) {
+        <div class="alert-box error">{{ message }}</div>
+      }
+      <form [formGroup]="issueForm" (ngSubmit)="issuePolicy()" class="form-grid">
+        <label class="field"><span>Client</span>
+          <select formControlName="clientId">
+            <option [ngValue]="0" disabled>Select a client…</option>
+            @for (c of clients(); track c.id) {
+              <option [ngValue]="c.id">{{ c.fullName }} ({{ c.age }}, {{ c.suburb }})</option>
+            }
+          </select>
+        </label>
+        <label class="field"><span>Cover starts</span>
+          <input type="date" formControlName="startDate" />
+        </label>
+        <div class="full actions">
+          <button class="btn" type="submit" [disabled]="busy()">Issue policy</button>
+          <span class="small muted">Client not listed? Add them on the Clients page first.</span>
+        </div>
+      </form>
+    </section>
+  }
+}

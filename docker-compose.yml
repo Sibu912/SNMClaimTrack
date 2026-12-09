@@ -1,0 +1,20 @@
+# Optional: SQL Server in Docker (for Mac/Linux, or if you don't want to install SQL Server).
+#   docker compose up -d
+# Then use this connection string (see README):
+#   Server=localhost,1433;Database=SNMClaimTrack;User Id=sa;Password=SnmClaimTrack#2026;TrustServerCertificate=True
+# Note: SSIS and SSRS need SQL Server on Windows; Docker is fine for the API and Angular app.
+services:
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: snmclaimtrack-sql
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: "Developer"
+      MSSQL_SA_PASSWORD: "SnmClaimTrack#2026"
+    ports:
+      - "1433:1433"
+    volumes:
+      - sqldata:/var/opt/mssql
+
+volumes:
+  sqldata:

@@ -1,0 +1,9 @@
+ExternalReference,PolicyNumber,IncidentDate,Description,AmountClaimed,SubmittedBy
+BRK-24001,POL-100001,2026-11-20,Hail dented the bonnet and roof,14500.00,Broker portal: Sandton Brokers
+BRK-24002,POL-100004,2026-11-22,Storm blew part of the carport roof off,23800.00,Broker portal: Sandton Brokers
+BRK-24003,POL-100002,2026-11-25,Cracked windscreen on the M1,5200.00,Broker portal: Rand Cover
+BRK-24004,POL-999999,2026-11-26,Bumper damage in a parking lot,7300.00,Broker portal: Rand Cover
+BRK-24005,POL-100005,2026-11-28,Vehicle written off after a collision,3000000.00,Broker portal: Rand Cover
+BRK-24006,POL-100003,28/11/2026,Burst pipe in the kitchen wall,9100.00,Broker portal: Sandton Brokers
+BRK-24007,POL-100002,2026-11-29,,4100.00,Broker portal: Rand Cover
+BRK-24001,POL-100001,2026-11-20,Hail dented the bonnet and roof (sent twice),14500.00,Broker portal: Sandton Brokers

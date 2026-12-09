@@ -1,0 +1,138 @@
+<div class="page-head">
+  <div>
+    <span class="sys">// SYS.DASH-01</span>
+    <h1>Dashboard</h1>
+    <p>Portfolio health, claims pipeline and SLA exceptions.</p>
+  </div>
+  <div class="actions">
+    <span class="barcode" aria-hidden="true"></span>
+    <a class="btn" routerLink="/quote">+ New quote</a>
+  </div>
+</div>
+
+@if (error(); as message) {
+  <div class="alert-box error">{{ message }}</div>
+}
+
+@if (data(); as d) {
+  <section class="tiles" aria-label="Key figures">
+    <div class="tile"><div class="label">Active policies</div><div class="value">{{ d.activePolicies }}</div></div>
+    <div class="tile"><div class="label">Open claims</div><div class="value">{{ d.openClaims }}</div></div>
+    <div class="tile"><div class="label">Open support tickets</div><div class="value">{{ d.openTickets }}</div></div>
+    <div class="tile" [class.alert]="d.breachedOpenTickets > 0">
+      <div class="label">Tickets past SLA</div><div class="value">{{ d.breachedOpenTickets }}</div>
+    </div>
+  </section>
+
+  <div class="grid-2">
+    <section class="card">
+      <div style="display: flex; justify-content: space-between; align-items: baseline">
+        <h2>Claims by status</h2><span class="mono-label">{{ totalClaims() }} claims</span>
+      </div>
+      <div class="table-wrap">
+        <div class="status-graph">
+          <svg viewBox="0 0 500 300" aria-hidden="true">
+            <circle class="orbit" cx="80" cy="150" r="78" />
+            @for (row of d.claimsByStatus; track row.status; let i = $index) {
+              <path [attr.d]="curve(i)" [class.hot]="row.status === 'UnderAssessment'" />
+            }
+          </svg>
+          <div class="sg-core"><span><b>{{ totalClaims() }}</b><br /><span class="mono-label">Claims</span></span></div>
+          @for (row of d.claimsByStatus; track row.status; let i = $index) {
+            <a class="sg-node" [class.hot]="row.status === 'UnderAssessment'" [style.top.px]="nodeTop(i)"
+               [routerLink]="['/claims']" [queryParams]="{ status: row.status }"
+               [attr.aria-label]="(row.status | label) + ': ' + row.count + ' claims'">
+              <span>{{ row.status | label }}</span>
+              <app-badge [value]="row.status" [text]="row.count" />
+            </a>
+          }
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2 style="margin-bottom: 6px">Loss ratio by product</h2>
+      <p class="muted small" style="margin: 0 0 12px">Claims paid ÷ premiums collected. Above 100% means paying out more than collected.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Product</th><th class="num">Premiums</th><th class="num">Claims paid</th><th class="num">Loss ratio</th></tr></thead>
+          <tbody>
+            @for (row of d.lossRatioByProduct; track row.product) {
+              <tr>
+                <td style="font-weight: 600">{{ row.product }}</td>
+                <td class="num nowrap">{{ row.premiumsCollected | rand }}</td>
+                <td class="num nowrap">{{ row.claimsPaid | rand }}</td>
+                <td>
+                  <div class="ratio">
+                    <div class="ratio-bar" [class.over]="(row.lossRatio ?? 0) > 1" aria-hidden="true"><span [style.width.%]="barWidth(row.lossRatio)"></span><i></i></div>
+                    <span class="num" style="font-weight: 600" [class.over-text]="(row.lossRatio ?? 0) > 1">{{ row.lossRatio | ratio }}</span>
+                  </div>
+                </td>
+              </tr>
+            }
+            <tr>
+              <td style="font-weight: 700">Total</td>
+              <td class="num nowrap" style="font-weight: 700">{{ d.totalPremiumsCollected | rand }}</td>
+              <td class="num nowrap" style="font-weight: 700">{{ d.totalClaimsPaid | rand }}</td>
+              <td>
+                <div class="ratio">
+                  <div class="ratio-bar" [class.over]="(d.overallLossRatio ?? 0) > 1" aria-hidden="true"><span [style.width.%]="barWidth(d.overallLossRatio)"></span><i></i></div>
+                  <span class="num" style="font-weight: 700" [class.over-text]="(d.overallLossRatio ?? 0) > 1">{{ d.overallLossRatio | ratio }}</span>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="mono-label" style="margin: 12px 0 0">Bar scale 0–300% · tick = 100%</p>
+    </section>
+  </div>
+
+  <div class="grid-2" style="margin-top: 16px">
+    <section class="card">
+      <h2>Tickets past their SLA</h2>
+      @if (breached().length === 0) {
+        <div class="empty">No breached tickets</div>
+      } @else {
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Ticket</th><th>Priority</th><th>Was due</th></tr></thead>
+            <tbody>
+              @for (t of breached(); track t.id) {
+                <tr>
+                  <td><a class="mono" routerLink="/tickets">{{ t.ticketNumber }}</a><div class="small muted">{{ t.subject }}</div></td>
+                  <td><app-badge [value]="t.priority" /></td>
+                  <td class="sla breached">{{ t.dueAtUtc | date: 'd MMM, HH:mm' }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+
+    <section class="card">
+      <h2>Claims waiting for action</h2>
+      @if (awaiting().length === 0) {
+        <div class="empty">Nothing waiting</div>
+      } @else {
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Claim</th><th>Status</th><th class="num">Claimed</th></tr></thead>
+            <tbody>
+              @for (c of awaiting(); track c.id) {
+                <tr>
+                  <td><a class="mono" [routerLink]="['/claims', c.id]">{{ c.claimNumber }}</a><div class="small muted">{{ c.clientName }} · {{ c.product }}</div></td>
+                  <td><app-badge [value]="c.status" /></td>
+                  <td class="num nowrap">{{ c.amountClaimed | rand }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+  </div>
+} @else if (!error()) {
+  <div class="empty">Loading…</div>
+}
